@@ -28,16 +28,18 @@ macOS install:
 brew install uv
 ```
 
-## Install (Recommended)
-Install as a local tool:
+## Setup From Repo
+Clone and install from this repository:
 
 ```bash
-uv tool install stewreads-mcp
+git clone git@github.com:ankitvg/stewreads-local.git
+cd stewreads-local
+uv sync
 ```
 
 This includes pandoc via `pypandoc-binary`, so no separate pandoc install is required.
 
-## Install (Repo Development)
+## Update Dependencies
 ```bash
 uv sync
 ```
@@ -74,12 +76,7 @@ Audiobook defaults:
 - Model: `eleven_multilingual_v2`
 - Output format: `mp3_44100_128`
 
-## Run MCP Server (Tool Install)
-```bash
-stewreads-mcp
-```
-
-## Run MCP Server (Repo Development)
+## Run MCP Server
 ```bash
 uv run stewreads-mcp
 ```
@@ -91,7 +88,13 @@ Add to Claude Desktop MCP config:
 {
   "mcpServers": {
     "stewreads": {
-      "command": "/Users/you/.local/bin/stewreads-mcp",
+      "command": "uv",
+      "args": [
+        "--directory",
+        "/Users/you/Projects/stewreads-local",
+        "run",
+        "stewreads-mcp"
+      ],
       "env": {
         "STEWREADS_CONFIG_PATH": "/Users/you/.config/stewreads/config.toml",
         "STEWREADS_GMAIL_APP_PASSWORD": "your-16-char-app-password",
