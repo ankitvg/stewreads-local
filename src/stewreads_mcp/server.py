@@ -15,7 +15,14 @@ from stewreads_mcp.config import (
     load_config,
     update_config_output_dir,
 )
-from stewreads_mcp.epub_service import convert_markdown_to_epub
+from stewreads_mcp.epub_service import convert_markdown_to_epub, sanitize_filename
+from stewreads_mcp.audio_service import (
+    ELEVENLABS_API_KEY_ENV,
+    ELEVENLABS_DEFAULT_VOICE_ID,
+    ELEVENLABS_VOICE_ID_ENV,
+    AudioServiceError,
+    generate_audiobook,
+)
 from stewreads_mcp.email_service import (
     GMAIL_APP_PASSWORD_ENV,
     resolve_epub_path,
@@ -24,6 +31,8 @@ from stewreads_mcp.email_service import (
 from stewreads_mcp.prompts import get_stew_prompt_template as get_prompt_text
 
 mcp = FastMCP("stewreads")
+
+_background_tasks: set[asyncio.Task] = set()
 
 
 def log_to_stderr(message: str) -> None:
@@ -140,7 +149,8 @@ def save_stew_config(output_dir: str) -> dict:
         "Save completed ebook markdown as an EPUB file in the user's configured output "
         "directory. Use this after writing the full ebook content. "
         "If config is missing, ask the user for a directory and call save_stew_config first. "
-        "Arguments: markdown, title, optional filename, optional original_prompt."
+        "Arguments: markdown, title, optional filename, optional original_prompt, "
+        "optional create_audio (requires ELEVENLABS_API_KEY env var)."
     ),
 )
 async def save_ebook(
@@ -148,9 +158,15 @@ async def save_ebook(
     title: str,
     filename: Optional[str] = None,
     original_prompt: Optional[str] = None,
+    create_audio: bool = False,
 ) -> dict[str, Any]:
-    """Convert markdown to EPUB and save it locally in the configured output directory."""
-    log_to_stderr(f"Saving EPUB ebook for title={title!r}, filename={filename!r}")
+    """Convert markdown to EPUB and save it locally in the configured output directory.
+
+    If create_audio=True, also generates an MP3 audiobook via ElevenLabs TTS.
+    Requires ELEVENLABS_API_KEY to be set in the environment.
+    EPUB is always saved first; audio failure does not prevent EPUB delivery.
+    """
+    log_to_stderr(f"Saving EPUB ebook for title={title!r}, filename={filename!r}, create_audio={create_audio}")
 
     try:
         config = load_config()
@@ -166,11 +182,6 @@ async def save_ebook(
         resolved_path = Path(saved_path).resolve()
         size_bytes = resolved_path.stat().st_size
 
-        return _success_result(
-            title=title,
-            saved_path=resolved_path,
-            size_bytes=size_bytes,
-        )
     except ConfigError as exc:
         return _error_result(
             "config_error",
@@ -185,6 +196,33 @@ async def save_ebook(
     except Exception as exc:  # Defensive catch for tool stability.
         log_to_stderr(f"Unexpected conversion error: {exc}")
         return _error_result("unexpected_error", str(exc))
+
+    epub_result = _success_result(title=title, saved_path=resolved_path, size_bytes=size_bytes)
+
+    if not create_audio:
+        return epub_result
+
+    api_key = os.getenv(ELEVENLABS_API_KEY_ENV, "").strip()
+    if not api_key:
+        return {
+            **epub_result,
+            "audio_error": f"{ELEVENLABS_API_KEY_ENV} is not set.",
+            "message": f"Saved EPUB. Audio skipped: {ELEVENLABS_API_KEY_ENV} is not set.",
+        }
+
+    voice_id = os.getenv(ELEVENLABS_VOICE_ID_ENV, "").strip() or ELEVENLABS_DEFAULT_VOICE_ID
+    audio_path = output_dir / f"{sanitize_filename(filename or title)}.mp3"
+
+    task = asyncio.create_task(generate_audiobook(markdown, audio_path, api_key, voice_id))
+    _background_tasks.add(task)
+    task.add_done_callback(_background_tasks.discard)
+
+    return {
+        **epub_result,
+        "audio_status": "generating",
+        "audio_path": str(audio_path),
+        "message": f"Saved EPUB. Audiobook is generating in the background — check your output folder in a minute.",
+    }
 
 
 @mcp.tool(
