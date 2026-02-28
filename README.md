@@ -53,6 +53,8 @@ from_email = "you@gmail.com"
 default_to_email = "kindle-or-reader@example.com"
 ```
 
+> **Important (Kindle Users):** For Kindle delivery to work, you MUST add your `from_email` to your [Approved Personal Document E-mail List](https://www.amazon.com/gp/help/customer/display.html?nodeId=GX9XLEVV8G4DB28H) in your Amazon account settings. Otherwise, Amazon will block the incoming ebook for security.
+
 Optional environment overrides:
 - `STEWREADS_CONFIG_PATH` (path to config file)
 - `STEWREADS_OUTPUT_DIR` (overrides configured output dir)
