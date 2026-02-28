@@ -1,0 +1,24 @@
+[project]
+name = "stewreads-mcp"
+version = "0.1.1"
+description = "Local MCP server that turns AI conversations into polished ebooks and delivers them to Kindle or email"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "fastmcp>=2.0.0",
+  "pypandoc-binary>=1.15",
+  "aiofiles>=24.1.0",
+  "tomli>=2.0.1; python_version < '3.11'",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0.0",
+]
+
+[project.scripts]
+stewreads-mcp = "stewreads_mcp.server:main"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"

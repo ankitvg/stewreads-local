@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.env
+.env.*
+.DS_Store
+generated_books/
+.temp/
+build/
+dist/
+src/stewreads_mcp/vendor/pandoc/
+
+docs/
