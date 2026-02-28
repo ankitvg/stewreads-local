@@ -10,6 +10,7 @@ StewReads is a local MCP server that transforms AI conversations into clean, wel
 - EPUB generation from markdown
 - Save generated ebooks to a configured local directory
 - Send generated EPUB files by email via built-in Gmail SMTP (App Password)
+- Optional MP3 audiobook generation via ElevenLabs TTS
 
 ## Use Cases
 - Learn a new topic with Claude and turn the discussion into a polished ebook for later reading.
@@ -64,6 +65,15 @@ Optional environment overrides:
 Required secret for email sending:
 - `STEWREADS_GMAIL_APP_PASSWORD` (Gmail App Password)
 
+Audiobook environment variables (used only when `save_ebook(..., create_audio=true)`):
+- `ELEVENLABS_API_KEY` (required to generate MP3 files)
+- `ELEVENLABS_VOICE_ID` (optional voice override)
+
+Audiobook defaults:
+- Voice: Rachel (`21m00Tcm4TlvDq8ikWAM`)
+- Model: `eleven_multilingual_v2`
+- Output format: `mp3_44100_128`
+
 ## Run MCP Server (Tool Install)
 ```bash
 stewreads-mcp
@@ -83,17 +93,14 @@ Add to Claude Desktop MCP config:
     "stewreads": {
       "command": "/Users/you/.local/bin/stewreads-mcp",
       "env": {
-        "STEWREADS_CONFIG_PATH": "/Users/you/.config/stewreads/config.toml"
+        "STEWREADS_CONFIG_PATH": "/Users/you/.config/stewreads/config.toml",
+        "STEWREADS_GMAIL_APP_PASSWORD": "your-16-char-app-password",
+        "ELEVENLABS_API_KEY": "your-elevenlabs-api-key",
+        "ELEVENLABS_VOICE_ID": "21m00Tcm4TlvDq8ikWAM"
       }
     }
   }
 }
-```
-
-To use `email_ebook`, also set:
-
-```json
-"STEWREADS_GMAIL_APP_PASSWORD": "your-16-char-app-password"
 ```
 
 ## Exposed MCP Tools
@@ -101,8 +108,14 @@ To use `email_ebook`, also set:
 - `get_stew_config()`
 - `get_email_status()`
 - `save_stew_config(output_dir)`
-- `save_ebook(markdown, title, filename?, original_prompt?)`
+- `save_ebook(markdown, title, filename?, original_prompt?, create_audio?)`
 - `email_ebook(to_email?, ebook_path?, subject?, body?)`
+
+## Async Audiobook Behavior
+When you call `save_ebook(..., create_audio=true)`:
+- EPUB save completes first and Claude can return that result immediately.
+- MP3 generation continues in the background and may still be running after the response.
+- The response includes `audio_status="generating"` and an `audio_path` you can check in your output directory.
 
 ## First-Time Claude Flow
 1. Call `get_stew_config()`.
