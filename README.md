@@ -4,6 +4,9 @@
 
 StewReads is a local MCP server that transforms AI conversations into clean, well-formatted ebooks. Everything runs on your machine, with no account and no cloud backend required. Generate EPUB files from your chats and send them directly to Kindle or any email address. Works with Claude Desktop and other MCP-compatible clients.
 
+## Website vs Local Package
+The official StewReads website is [stewreads.com](https://stewreads.com). This PyPI package, `stewreads-mcp`, is the local-first MCP version for people who want to run ebook generation from Claude Desktop on their own machine. Installing this package does not connect to a StewReads cloud backend.
+
 ## Features
 - Local-first MCP server with no login or cloud backend
 - Local stdio MCP server (no backend calls)
@@ -21,7 +24,14 @@ StewReads is a local MCP server that transforms AI conversations into clean, wel
 
 ## Requirements
 - Python 3.10+
-- uv
+- uv for repo development
+
+## Install From PyPI
+Install the released package:
+
+```bash
+pip install stewreads-mcp
+```
 
 macOS install:
 ```bash
@@ -82,7 +92,7 @@ uv run stewreads-mcp
 ```
 
 ## Claude Desktop (Mac) Example
-Add to Claude Desktop MCP config:
+Add to Claude Desktop's `claude_desktop_config.json` MCP config:
 
 ```json
 {
